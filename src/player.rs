@@ -1,10 +1,30 @@
 //! The player module contains the input processing of the player and details like score, money and name.
 use bevy::{input::mouse::AccumulatedMouseMotion, prelude::*};
 
-use crate::{GameSet, assets::GameAssets, movement::Velocity};
+use crate::{GameSet, PlayingState, assets::GameAssets, movement::Velocity};
+
+pub(super) fn plugin(app: &mut App) {
+    app.init_resource::<PlayerMovementConfig>()
+        .init_resource::<MouseAccum>()
+        .add_systems(
+            Update,
+            (player_input, accumulate_mouse)
+                .run_if(in_state(PlayingState::Normal))
+                .in_set(GameSet::InputAndAi),
+        )
+        .add_systems(
+            FixedUpdate,
+            mouse_input_to_velocity
+                .run_if(in_state(PlayingState::Normal))
+                .in_set(GameSet::InputAndAi),
+        );
+}
 
 #[derive(Component)]
 pub(crate) struct PlayerMarker;
+
+#[derive(Resource, Default)]
+struct MouseAccum(Vec2);
 
 #[derive(Resource)]
 pub(crate) struct PlayerMovementConfig {
@@ -19,7 +39,7 @@ pub(crate) struct PlayerMovementConfig {
 impl Default for PlayerMovementConfig {
     fn default() -> Self {
         Self {
-            sensitivity: 3.,
+            sensitivity: 3. * 3600.0,
             max_speed: 10.0,
             acceleration: 3.0,
             deceleration: 4.0,
@@ -27,13 +47,6 @@ impl Default for PlayerMovementConfig {
             vertical_edge: 128.,
         }
     }
-}
-
-pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<PlayerMovementConfig>().add_systems(
-        Update,
-        (player_input, mouse_movement_for_player).in_set(GameSet::InputAndAi),
-    );
 }
 
 fn player_input(
@@ -47,23 +60,31 @@ fn player_input(
     }
 }
 
-fn mouse_movement_for_player(
+fn accumulate_mouse(mut accum: ResMut<MouseAccum>, mouse: Res<AccumulatedMouseMotion>) {
+    accum.0 += mouse.delta;
+}
+
+fn mouse_input_to_velocity(
+    mut accum: ResMut<MouseAccum>,
     mut query: Query<&mut Velocity, With<PlayerMarker>>,
-    accumulated_mouse_motion: Res<AccumulatedMouseMotion>,
     config: Res<PlayerMovementConfig>,
     time: Res<Time>,
 ) {
+    let dt = time.delta_secs();
+    if dt <= 0.0 {
+        return;
+    }
+    accum.0.y = -accum.0.y;
+    let mouse_delta = accum.0;
+    accum.0 = Vec2::ZERO; // consume
+
     let Ok(mut velocity) = query.single_mut() else {
         return;
     };
 
-    let dt = time.delta_secs();
-    let mut mouse_delta = accumulated_mouse_motion.delta;
-    mouse_delta.y = -mouse_delta.y;
-
     if mouse_delta.length_squared() > 0.01 {
         // Desired velocity from mouse movement
-        let desired = mouse_delta * config.sensitivity / dt; // scale so sensitivity feels consistent
+        let desired = mouse_delta * config.sensitivity * dt; // scale so sensitivity feels consistent
         let desired = desired.clamp_length_max(config.max_speed);
 
         // Accelerate toward desired velocity

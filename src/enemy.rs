@@ -2,10 +2,15 @@
 
 use bevy::prelude::*;
 
-use crate::{GameSet, movement::Velocity};
+use crate::{GameSet, PlayingState, movement::Velocity};
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(Update, ai_simple_left_right.in_set(GameSet::InputAndAi));
+    app.add_systems(
+        Update,
+        ai_simple_left_right
+            .run_if(in_state(PlayingState::Normal))
+            .in_set(GameSet::InputAndAi),
+    );
 }
 
 #[derive(Component, Copy, Clone, Debug, PartialEq)]
