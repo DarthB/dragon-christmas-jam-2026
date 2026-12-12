@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "Dragon_Call_Of_The_Shadows"
+version = "0.1.0"
+dependencies = [
+ "avian2d",
+ "bevy",
+ "bevy-inspector-egui",
+ "rand 0.9.5",
+]
+
+[[package]]
 name = "ab_glyph"
 version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1091,16 +1101,6 @@ dependencies = [
  "gilrs",
  "thiserror 2.0.21",
  "tracing",
-]
-
-[[package]]
-name = "bevy_github_ci_template"
-version = "0.1.0"
-dependencies = [
- "avian2d",
- "bevy",
- "bevy-inspector-egui",
- "rand 0.9.5",
 ]
 
 [[package]]

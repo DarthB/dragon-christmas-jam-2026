@@ -13,6 +13,9 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
+#[derive(Component, Clone, Copy)]
+pub(crate) struct EnemyMarker;
+
 #[derive(Component, Copy, Clone, Debug, PartialEq)]
 pub(crate) enum AiBehavior {
     LeftRight(f32, f32),

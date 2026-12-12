@@ -1,7 +1,7 @@
 //! The player module contains the input processing of the player and details like score, money and name.
 use bevy::{input::mouse::AccumulatedMouseMotion, prelude::*};
 
-use crate::{GameSet, PlayingState, assets::GameAssets, movement::Velocity};
+use crate::{GameSet, PlayingState, movement::Velocity, weapons::Weapon};
 
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<PlayerMovementConfig>()
@@ -20,8 +20,11 @@ pub(super) fn plugin(app: &mut App) {
         );
 }
 
-#[derive(Component)]
+#[derive(Component, Clone, Copy)]
 pub(crate) struct PlayerMarker;
+
+#[derive(Component, Clone, Copy)]
+pub(crate) struct PlayerWeapon;
 
 #[derive(Resource, Default)]
 struct MouseAccum(Vec2);
@@ -51,12 +54,12 @@ impl Default for PlayerMovementConfig {
 
 fn player_input(
     mouse: Res<ButtonInput<MouseButton>>,
-    _keys: Res<ButtonInput<KeyCode>>,
-    assets: Res<GameAssets>,
-    mut commands: Commands,
+    keys: Res<ButtonInput<KeyCode>>,
+    weapon_query: Query<&mut Weapon, With<PlayerWeapon>>,
 ) {
-    if mouse.just_pressed(MouseButton::Left) {
-        commands.spawn(Sprite::from_image(assets.fireball.clone()));
+    let active_weapons = keys.pressed(KeyCode::Space) || mouse.pressed(MouseButton::Left);
+    for mut weapon in weapon_query {
+        weapon.active = active_weapons;
     }
 }
 

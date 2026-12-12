@@ -1,10 +1,10 @@
 use avian2d::PhysicsPlugins;
 use bevy::{
     prelude::*,
-    window::{CursorGrabMode, CursorOptions},
+    window::{CursorGrabMode, CursorOptions, PresentMode, PrimaryWindow, WindowMode},
 };
 
-use crate::assets::load_assets;
+use crate::{assets::load_assets, craft::init_crafts};
 
 use rand::SeedableRng;
 use rand::rngs::StdRng;
@@ -43,6 +43,7 @@ enum PlayingState {
     #[default]
     Normal,
     _Pause,
+    Won,
     GameOver,
     Editor,
 }
@@ -65,42 +66,47 @@ fn main() {
         )
         .configure_sets(Update, sets.chain().run_if(in_state(AppState::Playing)))
         .add_plugins((
-            DefaultPlugins,
+            DefaultPlugins.set(WindowPlugin {
+                primary_window: Some(Window {
+                    title: "Dragon - Call of the Shadows".into(),
+                    mode: WindowMode::Windowed, // or WindowedFullscreen / Fullscreen
+                    focused: true,              // request focus on start
+                    present_mode: PresentMode::AutoVsync,
+                    ..default()
+                }),
+                ..default()
+            }),
             PhysicsPlugins::default(),
-            craft::plugin,
             collision::plugin,
+            combat::plugin,
+            craft::plugin,
             editor::plugin,
-            player::plugin,
-            movement::plugin,
             enemy::plugin,
+            movement::plugin,
+            player::plugin,
+            projectiles::plugin,
+            weapons::plugin,
         ))
         .insert_state(AppState::default())
         .insert_state(PlayingState::default())
         .add_systems(
             PreUpdate,
-            restart_from_gameover.run_if(in_state(PlayingState::GameOver)),
+            transition_from_gameover
+                .run_if(in_state(PlayingState::GameOver).or_else(in_state(PlayingState::Won))),
         )
-        .add_systems(PreStartup, (load_assets, hide_cursor).chain())
-        .add_systems(PreUpdate, exit)
+        .add_systems(PreStartup, (load_assets, init_crafts).chain())
+        .add_systems(PreUpdate, manage_cursor)
         .add_systems(OnEnter(AppState::Loading), finish_loading)
         .add_systems(OnEnter(PlayingState::GameOver), show_game_over)
         .add_systems(OnExit(PlayingState::GameOver), despawn_gameover)
+        .add_systems(OnEnter(PlayingState::Won), show_game_over)
+        .add_systems(OnExit(PlayingState::Won), despawn_gameover)
         .run();
 }
 
-fn hide_cursor(mut cursor_options: Single<&mut CursorOptions>) {
-    cursor_options.visible = false;
-    cursor_options.grab_mode = CursorGrabMode::Locked;
-}
-
-fn exit(mut exit: MessageWriter<AppExit>, keys: Res<ButtonInput<KeyCode>>) {
-    if keys.just_pressed(KeyCode::Escape) {
-        exit.write(AppExit::Success);
-    }
-}
-
-fn restart_from_gameover(
+fn transition_from_gameover(
     keys: Res<ButtonInput<KeyCode>>,
+    mut exit: MessageWriter<AppExit>,
     mut next_app: ResMut<NextState<AppState>>,
     mut next_playing: ResMut<NextState<PlayingState>>,
 ) {
@@ -108,12 +114,21 @@ fn restart_from_gameover(
         next_playing.set(PlayingState::Normal);
         next_app.set(AppState::Playing);
     }
+    if keys.just_pressed(KeyCode::Escape) {
+        exit.write(AppExit::Success);
+    }
 }
 
 #[derive(Component)]
 struct GameOverText;
 
-fn show_game_over(mut commands: Commands) {
+fn show_game_over(mut commands: Commands, state: Res<State<PlayingState>>) {
+    let text = match state.get() {
+        PlayingState::Won => "YOU WON",
+        PlayingState::GameOver => "GAME OVER",
+        _ => unreachable!(),
+    };
+
     commands.spawn((
         Node {
             width: Val::Percent(100.0),
@@ -128,7 +143,7 @@ fn show_game_over(mut commands: Commands) {
         GameOverText,
         children![
             (
-                Text::new("GAME OVER"),
+                Text::new(text),
                 TextFont {
                     font_size: FontSize::Px(64.0),
                     ..default()
@@ -154,8 +169,45 @@ fn despawn_gameover(mut commands: Commands, query: Query<Entity, With<GameOverTe
     }
 }
 
-fn finish_loading(mut commands: Commands, mut next: ResMut<NextState<AppState>>) {
+fn finish_loading(
+    mut commands: Commands,
+    mut next: ResMut<NextState<AppState>>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
+) {
     commands.spawn(Camera2d);
+
+    if let Ok(mut window) = windows.single_mut() {
+        window.focused = true;
+    }
+
     // assets + resources are now guaranteed to exist
     next.set(AppState::Playing);
+}
+
+fn manage_cursor(
+    mut cursor: Single<&mut CursorOptions>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
+) {
+    let Ok(window) = windows.single() else { return };
+
+    // click inside the focused window → lock
+    if mouse.just_pressed(MouseButton::Left) && window.focused {
+        cursor.visible = false;
+        cursor.grab_mode = CursorGrabMode::Locked;
+    }
+
+    // escape → release
+    if keys.just_pressed(KeyCode::Escape) {
+        cursor.visible = true;
+        cursor.grab_mode = CursorGrabMode::None;
+    }
+
+    // keep the lock alive while the window is focused
+    // (macOS can drop it on click or focus changes)
+    if window.focused && cursor.grab_mode == CursorGrabMode::Locked {
+        cursor.visible = false;
+        cursor.grab_mode = CursorGrabMode::Locked;
+    }
 }

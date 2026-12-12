@@ -1,6 +1,7 @@
 //! Contains the global list of game assets and registers it as a resource.
 use bevy::prelude::*;
 
+#[expect(unused, reason="still in dev")]
 #[derive(Resource)]
 pub(crate) struct GameAssets {
     // Player
@@ -18,6 +19,14 @@ pub(crate) struct GameAssets {
     pub(crate) sonde: Handle<Image>,
 
     // Sounds
+    pub(crate) snd_fireball: Handle<AudioSource>,
+    pub(crate) snd_explosion_heavy: Handle<AudioSource>,
+    pub(crate) snd_explosion_light: Handle<AudioSource>,
+    pub(crate) snd_rock_mg: Handle<AudioSource>,
+    pub(crate) snd_impact_fireball: Handle<AudioSource>,
+    pub(crate) snd_impact_rock: Handle<AudioSource>,
+
+    // Dialogs
     pub(crate) _story: Handle<AudioSource>,
 }
 
@@ -29,6 +38,12 @@ pub(super) fn load_assets(mut commands: Commands, asset_server: Res<AssetServer>
         _asteroid_small: asset_server.load("debris/debris-1.png"),
         asteroid_medium: asset_server.load("debris/debris-2.png"),
         sonde: asset_server.load("enemies/sonde.png"),
+        snd_fireball: asset_server.load("sounds/dragon_fireball_roar.ogg"),
+        snd_explosion_heavy: asset_server.load("sounds/explosion_heavy.ogg"),
+        snd_explosion_light: asset_server.load("sounds/explosion_light.ogg"),
+        snd_rock_mg: asset_server.load("sounds/rock_mg.ogg"),
+        snd_impact_fireball: asset_server.load("sounds/fireball_impact.ogg"),
+        snd_impact_rock: asset_server.load("sounds/rock_impact.ogg"),
         _story: asset_server.load("story/dragon_intro.mp3"),
     });
 }
