@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use rand::Rng as _;
 
 use crate::{
-    AppState, GameRng, GameplayEntity,
+    AppState, GameRng,
     assets::GameAssets,
     enemy::{AiBehavior, Direction},
     movement::{FixedTransform, RestrictToWindow, Velocity},
@@ -18,6 +18,9 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnEnter(AppState::Playing), setup)
         .add_systems(OnExit(AppState::Playing), despawn_all_gameplay_entities);
 }
+
+#[derive(Component)]
+pub(crate) struct GameplayEntity;
 
 enum NonPlayerEntities {
     Asteroid,
@@ -31,13 +34,13 @@ pub struct CraftConfig {
     pub scale: f32,
     pub collider_radius: f32, // later a lost of enums of shapes
     pub velocity: Vec2,
-    pub ai: Option<AiBehavior>,
+    pub _ai: Option<AiBehavior>,
     // later: health, weapon offsets, etc.
 }
 
 pub struct Crafts {
     pub player: CraftConfig,
-    pub asteroid: CraftConfig,
+    pub _asteroid: CraftConfig,
     pub space_thing: CraftConfig,
 }
 
@@ -50,15 +53,15 @@ impl Crafts {
                 scale: 0.25,
                 collider_radius: 128.0,
                 velocity: Vec2::ZERO,
-                ai: None,
+                _ai: None,
             },
-            asteroid: CraftConfig {
+            _asteroid: CraftConfig {
                 sprite: assets.asteroid_medium.clone(),
                 tint: None,
                 scale: 0.25,
                 collider_radius: 24.0,
                 velocity: Vec2::new(0.0, -1.0),
-                ai: None,
+                _ai: None,
             },
             space_thing: CraftConfig {
                 sprite: assets.sonde.clone(),
@@ -66,7 +69,7 @@ impl Crafts {
                 scale: 0.25,
                 collider_radius: 256.0,
                 velocity: Vec2::new(0.0, -1.0),
-                ai: Some(AiBehavior::LeftRight(-200.0, 200.0)),
+                _ai: Some(AiBehavior::LeftRight(-200.0, 200.0)),
             },
         }
     }
@@ -145,7 +148,7 @@ fn spawn_player(
     movement_config: Res<PlayerMovementConfig>,
     assets: &Res<GameAssets>,
 ) {
-    let crafts = Crafts::default_with_assets(&assets);
+    let crafts = Crafts::default_with_assets(assets);
 
     let mut sprite = Sprite::from_image(assets.dragon.clone());
     sprite.color = Color::srgb(1.0, 0.4, 0.1);
@@ -172,7 +175,7 @@ fn spawn_enemy(
     rng: &mut GameRng,
     assets: &Res<GameAssets>,
 ) {
-    let crafts = Crafts::default_with_assets(&assets);
+    let crafts = Crafts::default_with_assets(assets);
     match kind {
         NonPlayerEntities::Asteroid => {
             let angle = rng.0.random_range(0.0..2. * PI);

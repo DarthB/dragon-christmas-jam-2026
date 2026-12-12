@@ -2,7 +2,7 @@
 use avian2d::prelude::*;
 use bevy::prelude::*;
 
-use crate::{AppState, GameSet, PlayingState, player::PlayerMarker};
+use crate::{GameSet, PlayingState, player::PlayerMarker};
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(Update, player_hit_enemy.in_set(GameSet::Collision));

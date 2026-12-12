@@ -1,13 +1,11 @@
-use avian2d::{PhysicsPlugins, debug_render::PhysicsDebugPlugin};
+use avian2d::PhysicsPlugins;
 use bevy::{
-    ecs::schedule::ScheduleLabel,
     prelude::*,
     window::{CursorGrabMode, CursorOptions},
 };
 
 use crate::assets::load_assets;
 
-use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::FilterQueryInspectorPlugin};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 
@@ -15,6 +13,7 @@ mod assets;
 mod collision;
 mod combat;
 mod craft;
+mod editor;
 mod enemy;
 mod movement;
 mod player;
@@ -34,7 +33,7 @@ enum GameSet {
 enum AppState {
     #[default]
     Loading,
-    Startscreen,
+    _Startscreen,
     Playing,
 }
 
@@ -43,19 +42,13 @@ enum AppState {
 enum PlayingState {
     #[default]
     Normal,
-    Pause,
+    _Pause,
     GameOver,
     Editor,
 }
 
 #[derive(Resource)]
 pub(crate) struct GameRng(StdRng);
-
-#[derive(Component)]
-struct GameplayEntity;
-
-#[derive(Component)]
-struct EditorPreview;
 
 fn main() {
     let sets = (
@@ -68,18 +61,15 @@ fn main() {
         .insert_resource(GameRng(StdRng::from_os_rng()))
         .configure_sets(
             FixedUpdate,
-            sets.clone().chain().run_if(in_state(AppState::Playing)),
+            sets.chain().run_if(in_state(AppState::Playing)),
         )
         .configure_sets(Update, sets.chain().run_if(in_state(AppState::Playing)))
         .add_plugins((
             DefaultPlugins,
             PhysicsPlugins::default(),
-            PhysicsDebugPlugin::default(),
-            EguiPlugin::default(),
-            FilterQueryInspectorPlugin::<With<EditorPreview>>::default()
-                .run_if(in_state(PlayingState::Editor)),
             craft::plugin,
             collision::plugin,
+            editor::plugin,
             player::plugin,
             movement::plugin,
             enemy::plugin,
@@ -91,10 +81,8 @@ fn main() {
             restart_from_gameover.run_if(in_state(PlayingState::GameOver)),
         )
         .add_systems(PreStartup, (load_assets, hide_cursor).chain())
-        .add_systems(PreUpdate, (toggle_editor, exit))
+        .add_systems(PreUpdate, exit)
         .add_systems(OnEnter(AppState::Loading), finish_loading)
-        .add_systems(OnEnter(PlayingState::Editor), enter_editor)
-        .add_systems(OnExit(PlayingState::Editor), exit_editor)
         .add_systems(OnEnter(PlayingState::GameOver), show_game_over)
         .add_systems(OnExit(PlayingState::GameOver), despawn_gameover)
         .run();
@@ -103,35 +91,6 @@ fn main() {
 fn hide_cursor(mut cursor_options: Single<&mut CursorOptions>) {
     cursor_options.visible = false;
     cursor_options.grab_mode = CursorGrabMode::Locked;
-}
-
-fn toggle_editor(
-    keys: Res<ButtonInput<KeyCode>>,
-    state: Res<State<PlayingState>>,
-    mut next: ResMut<NextState<PlayingState>>,
-    mut cursor_options: Single<&mut CursorOptions>,
-) {
-    if keys.just_pressed(KeyCode::F1) {
-        let next_state = match state.get() {
-            PlayingState::Normal => PlayingState::Editor,
-            PlayingState::Editor => PlayingState::Normal,
-            _ => return,
-        };
-        next.set(next_state);
-
-        // Free the cursor in the editor so you can interact with the inspector
-        match next_state {
-            PlayingState::Editor => {
-                cursor_options.visible = true;
-                cursor_options.grab_mode = CursorGrabMode::None;
-            }
-            PlayingState::Normal => {
-                cursor_options.visible = false;
-                cursor_options.grab_mode = CursorGrabMode::Locked;
-            }
-            _ => unreachable!("Shouldn't be possibe as we return earlier"),
-        }
-    }
 }
 
 fn exit(mut exit: MessageWriter<AppExit>, keys: Res<ButtonInput<KeyCode>>) {
@@ -148,36 +107,6 @@ fn restart_from_gameover(
     if keys.pressed(KeyCode::Enter) {
         next_playing.set(PlayingState::Normal);
         next_app.set(AppState::Playing);
-    }
-}
-
-fn enter_editor(mut commands: Commands, gameplay: Query<Entity, With<GameplayEntity>>) {
-    // Hide every gameplay entity
-    for entity in &gameplay {
-        commands.entity(entity).insert(Visibility::Hidden);
-    }
-
-    // Spawn (or unhide) one dedicated preview
-    commands.spawn((
-        // craft factory call
-        EditorPreview,
-        Visibility::Visible,
-    ));
-}
-
-fn exit_editor(
-    mut commands: Commands,
-    gameplay: Query<Entity, With<GameplayEntity>>,
-    previews: Query<Entity, With<EditorPreview>>,
-) {
-    // Restore gameplay entities
-    for entity in &gameplay {
-        commands.entity(entity).insert(Visibility::Inherited); // or Visible
-    }
-
-    // Remove the preview
-    for entity in &previews {
-        commands.entity(entity).despawn();
     }
 }
 

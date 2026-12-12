@@ -18,7 +18,7 @@ pub(crate) struct GameAssets {
     pub(crate) sonde: Handle<Image>,
 
     // Sounds
-    pub(crate) story: Handle<AudioSource>,
+    pub(crate) _story: Handle<AudioSource>,
 }
 
 pub(super) fn load_assets(mut commands: Commands, asset_server: Res<AssetServer>) {
@@ -29,6 +29,6 @@ pub(super) fn load_assets(mut commands: Commands, asset_server: Res<AssetServer>
         _asteroid_small: asset_server.load("debris/debris-1.png"),
         asteroid_medium: asset_server.load("debris/debris-2.png"),
         sonde: asset_server.load("enemies/sonde.png"),
-        story: asset_server.load("story/dragon_intro.mp3"),
+        _story: asset_server.load("story/dragon_intro.mp3"),
     });
 }
