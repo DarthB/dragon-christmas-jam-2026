@@ -1,0 +1,40 @@
+//! The enemy module implements different ai behaviors of the enemies that face the player.
+
+use bevy::prelude::*;
+
+use crate::{GameSet, movement::Velocity};
+
+pub(super) fn plugin(app: &mut App) {
+    app.add_systems(Update, ai_simple_left_right.in_set(GameSet::InputAndAi));
+}
+
+#[derive(Component, Copy, Clone, Debug, PartialEq)]
+pub(crate) enum AiBehavior {
+    LeftRight(f32, f32),
+}
+
+#[derive(Component, Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Direction {
+    Left,
+    Right,
+}
+
+/// The sprite is animated by changing its translation depending on the time that has passed since
+/// the last frame.
+pub(super) fn ai_simple_left_right(
+    mut sprite_position: Query<(&mut Direction, &mut Velocity, &Transform, &AiBehavior)>,
+) {
+    for (mut direction, mut velocity, transform, behavior) in &mut sprite_position {
+        velocity.x = match *direction {
+            Direction::Right => 1.,
+            Direction::Left => -1.,
+        };
+
+        let AiBehavior::LeftRight(min_x, max_x) = *behavior;
+        if transform.translation.x < min_x {
+            *direction = Direction::Right;
+        } else if transform.translation.x > max_x {
+            *direction = Direction::Left;
+        }
+    }
+}

@@ -8,7 +8,7 @@ The game is a vertical scroll shoot'em up. You play a dragon on his journey thro
 
 ## Graphics
 
-In course of the game-jam we want to keep the number of assets low and focus on the dragons travel through space . However we require two layers (air and ground) from perspective of the game play mechanics. For this we use parallax scrolling of different layers.
+In course of the game-jam we want to keep the number of assets low and focus on the dragons travel through space. However we require two layers (air and ground) from perspective of the game play mechanics. For this we use parallax scrolling of different layers.
 
 1. Fast moving small space debris
 2. Game Objects air
@@ -27,8 +27,10 @@ The game is developed with the Bevy Game Engine. TODO LINK
 The game consists of the following main entities:
 
 1. Dragon (the player)
-2. Asteroid (an obstacle, how to differentiate from space debris?)
-3.
+2. Silicon-based Crystal, move on pre-defined paths, dodge or shoot
+3. Silicon-Capsule, moves on pre-defined paths, shots projectiles
+4. Variant A shoot to the front
+5. Variant B shoot two times in 45 degree angle.
 
 ### Components
 

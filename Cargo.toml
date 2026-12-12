@@ -16,6 +16,7 @@ opt-level = 1
 opt-level = 3
 
 [dependencies]
+rand = "0.9"
 bevy = { version = "0.20", features = ["mp3"] }
 
 # These lints may be important signals about code quality, but normal Bevy code
