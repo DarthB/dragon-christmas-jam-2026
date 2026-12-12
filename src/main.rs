@@ -1,7 +1,6 @@
 use avian2d::PhysicsPlugins;
 use bevy::{
-    prelude::*,
-    window::{CursorGrabMode, CursorOptions, PresentMode, PrimaryWindow, WindowMode},
+    prelude::*, render::view::screenshot::{Screenshot, save_to_disk}, window::{CursorGrabMode, CursorOptions, PresentMode, PrimaryWindow, WindowMode},
 };
 
 use crate::{assets::load_assets, craft::init_crafts};
@@ -96,6 +95,7 @@ fn main() {
         )
         .add_systems(PreStartup, (load_assets, init_crafts).chain())
         .add_systems(PreUpdate, manage_cursor)
+        .add_systems(Update, screenshot_on_P)
         .add_systems(OnEnter(AppState::Loading), finish_loading)
         .add_systems(OnEnter(PlayingState::GameOver), show_game_over)
         .add_systems(OnExit(PlayingState::GameOver), despawn_gameover)
@@ -209,5 +209,20 @@ fn manage_cursor(
     if window.focused && cursor.grab_mode == CursorGrabMode::Locked {
         cursor.visible = false;
         cursor.grab_mode = CursorGrabMode::Locked;
+    }
+}
+
+fn screenshot_on_P(
+    mut commands: Commands,
+    input: Res<ButtonInput<KeyCode>>,
+    mut counter: Local<u32>,
+) {
+    if input.just_pressed(KeyCode::KeyP) {
+        let path = format!("screenshots/screenshot-{}.png", *counter);
+        *counter += 1;
+
+        commands
+            .spawn(Screenshot::primary_window())
+            .observe(save_to_disk(path));
     }
 }
