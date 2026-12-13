@@ -18,7 +18,7 @@ use crate::{
 };
 
 const PLAYER_MOVED_PX: f32 = 200.0;
-const SPAWN_Y: f32 = 600.0;
+const SPAWN_Y: f32 = 750.0;
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnEnter(AppState::Playing), setup_wave)

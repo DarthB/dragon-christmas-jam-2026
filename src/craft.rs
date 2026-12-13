@@ -9,6 +9,7 @@ use crate::{
     collision::ColliderShape,
     combat::Combat,
     enemy::AiBehavior,
+    layer::spawn_shadow,
     movement::{FixedTransform, RestrictToWindow, Velocity},
     player::{PlayerMarker, PlayerMovementConfig, PlayerWeapon},
     projectiles::ProjectileConfig,
@@ -48,6 +49,7 @@ pub struct CraftConfig {
     pub max_health: Option<f32>,
     pub weapons: Vec<WeaponConfig>,
     pub projectile: Option<ProjectileConfig>,
+    pub cast_shadow: bool,
 }
 
 impl CraftConfig {
@@ -101,6 +103,7 @@ impl Crafts {
                 velocity: Vec2::ZERO,
                 _ai: None,
                 max_health: Some(100.),
+                cast_shadow: true,
                 weapons: vec![
                     WeaponConfig {
                         offset: Vec2::new(256.0, 256.0),
@@ -141,6 +144,7 @@ impl Crafts {
                 velocity: Vec2::new(0.0, -1.0),
                 _ai: None,
                 max_health: Some(10.),
+                cast_shadow: true,
                 weapons: vec![],
                 projectile: None,
             },
@@ -156,6 +160,7 @@ impl Crafts {
                 velocity: Vec2::new(0.0, -1.0),
                 _ai: Some(AiBehavior::LeftRight(-200.0, 200.0)),
                 max_health: Some(25.),
+                cast_shadow: true,
                 weapons: vec![],
                 projectile: None,
             },
@@ -171,6 +176,7 @@ impl Crafts {
                 velocity: Vec2::ZERO,
                 _ai: None,
                 max_health: None,
+                cast_shadow: false,
                 weapons: vec![],
                 projectile: Some(ProjectileConfig {
                     lifetime: 1.5,
@@ -189,6 +195,7 @@ impl Crafts {
                 velocity: Vec2::ZERO,
                 _ai: None,
                 max_health: None,
+                cast_shadow: false,
                 weapons: vec![],
                 projectile: Some(ProjectileConfig {
                     lifetime: 7.5,
@@ -227,7 +234,7 @@ pub(crate) fn spawn_from_config(
         sprite.color = tint;
     }
     let transform = Transform::from_xyz(pos.x, pos.y, 0.0)
-        .with_scale(Vec3::ONE * config.scale)
+        .with_scale(Vec3::new(config.scale, config.scale, 1.0))
         .with_rotation(Quat::from_axis_angle(Vec3::Z, config.rotation));
     let mut entity_commands = commands.spawn((
         sprite,
@@ -257,6 +264,13 @@ pub(crate) fn spawn_from_config(
     }
 
     attach_weapons(&mut entity_commands, &config.weapons, extra_weapon);
+
+    if config.cast_shadow {
+        let image = config.sprite.clone();
+        entity_commands.with_children(|parent| {
+            spawn_shadow(parent, image);
+        });
+    }
 }
 
 fn setup(

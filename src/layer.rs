@@ -2,7 +2,7 @@
 //!
 //! Z = `layer * LAYER_Z_STEP`. Reserved indices stay unused until those layers spawn.
 
-use bevy::{prelude::*, window::PrimaryWindow};
+use bevy::{prelude::*, transform::TransformSystems, window::PrimaryWindow};
 
 use crate::assets::GameAssets;
 
@@ -21,9 +21,9 @@ pub(crate) const LAYER_DEBRIS_MEDIUM: i32 = -3;
 pub(crate) const LAYER_DEBRIS_HUGE: i32 = -4;
 pub(crate) const LAYER_STARS: i32 = -5;
 
-const STAR_SCROLL_SPEED: f32 = 16.0;
-const NEBULA_SCROLL_SPEED: f32 = 48.0;
-const NEBULA_ALPHA: f32 = 0.45;
+const STAR_SCROLL_SPEED: f32 = 24.0;
+const NEBULA_SCROLL_SPEED: f32 = 64.0;
+const NEBULA_ALPHA: f32 = 0.35;
 
 #[derive(Component)]
 struct ScrollingBackground {
@@ -31,13 +31,58 @@ struct ScrollingBackground {
     wrap_height: f32,
 }
 
+const SHADOW_ALPHA: f32 = 0.5;
+const SHADOW_DISTANCE: f32 = 196.0;
+const SHADOW_DIR: Vec2 = Vec2::new(1.0, -1.0);
+const SHADOW_Z: f32 = -5.0;
+
+#[derive(Component)]
+struct CraftShadow;
+
 pub(crate) fn layer_z(layer: i32) -> f32 {
     layer as f32 * LAYER_Z_STEP
 }
 
+pub(crate) fn spawn_shadow(parent: &mut ChildSpawnerCommands, image: Handle<Image>) {
+    parent.spawn((
+        Sprite {
+            image,
+            color: Color::srgba(0.0, 0.0, 0.0, SHADOW_ALPHA),
+            ..default()
+        },
+        Transform::from_xyz(0.0, 0.0, SHADOW_Z),
+        CraftShadow,
+    ));
+}
+
 pub(super) fn plugin(app: &mut App) {
     app.insert_resource(ClearColor(Color::BLACK))
-        .add_systems(Update, (setup_background, scroll_background).chain());
+        .add_systems(Update, (setup_background, scroll_background).chain())
+        .add_systems(
+            PostUpdate,
+            align_shadows.before(TransformSystems::Propagate),
+        );
+}
+
+fn shadow_local_translation(parent: &Transform) -> Vec3 {
+    let world_offset = SHADOW_DIR.normalize() * SHADOW_DISTANCE;
+    let local = parent
+        .rotation
+        .inverse()
+        .mul_vec3((world_offset / parent.scale.x).extend(0.0));
+    Vec3::new(local.x, local.y, SHADOW_Z)
+}
+
+fn align_shadows(
+    mut shadows: Query<(&ChildOf, &mut Transform), With<CraftShadow>>,
+    casters: Query<&Transform, Without<CraftShadow>>,
+) {
+    for (child_of, mut transform) in &mut shadows {
+        let Ok(parent) = casters.get(child_of.parent()) else {
+            continue;
+        };
+        transform.translation = shadow_local_translation(parent);
+    }
 }
 
 fn setup_background(

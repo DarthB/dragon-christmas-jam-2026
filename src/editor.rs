@@ -1,6 +1,6 @@
 //! Contains logic for the ingame editor
 
-use avian2d::debug_render::PhysicsDebugPlugin;
+//use avian2d::debug_render::PhysicsDebugPlugin;
 use bevy::{
     prelude::*,
     window::{CursorGrabMode, CursorOptions},
@@ -17,7 +17,7 @@ pub(super) fn plugin(app: &mut App) {
         EguiPlugin::default(),
         FilterQueryInspectorPlugin::<With<EditorPreview>>::default()
             .run_if(in_state(PlayingState::Editor)),
-        PhysicsDebugPlugin,
+        //PhysicsDebugPlugin,
     ))
     .add_systems(PreUpdate, toggle_editor)
     .add_systems(OnEnter(PlayingState::Editor), enter_editor)
