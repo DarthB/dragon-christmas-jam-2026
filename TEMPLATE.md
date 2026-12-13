@@ -59,7 +59,7 @@ git push --tags
 A new release will be available in GitHub, with the archives per platform available as downloadable assets.
 
 The `git` commands above produced this release: [my-game-1.0](
-https://github.com/bevyengine/bevy_github_ci_template/releases/tag/my-game-1.0).
+https://github.com/bevyengine/Dragon_Call_Of_The_Shadows/releases/tag/my-game-1.0).
 
 ## Using the workflows in your own project
 
