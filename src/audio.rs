@@ -3,7 +3,6 @@
 use bevy::{audio::Volume, prelude::*};
 
 pub(crate) const VOL_DIALOG: Volume = Volume::Decibels(0.0);
-#[expect(dead_code, reason = "used by explosion SFX")]
 pub(crate) const VOL_EXPLOSION: Volume = Volume::Decibels(-6.0);
 pub(crate) const VOL_FIREBALL: Volume = Volume::Decibels(-24.0);
 pub(crate) const VOL_MG_LOOP: Volume = Volume::Decibels(-14.0);
