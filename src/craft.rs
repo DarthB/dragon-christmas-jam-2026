@@ -277,9 +277,12 @@ fn spawn_player(
     let mut sprite = Sprite::from_image(assets.dragon.clone());
     sprite.color = Color::srgb(1.0, 0.4, 0.1);
 
+    let config = crafts.get_adapted(CraftId::Dragon, |config| {
+        config.weapons.clear();
+    });
     spawn_from_config(
         commands,
-        crafts.get(CraftId::Dragon),
+        &config,
         Vec2::new(0., -400.),
         (
             PlayerMarker,

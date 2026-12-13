@@ -5,3 +5,5 @@
 wasm/*.js
 wasm/*_bg.wasm
 wasm/assets
+
+scratch.txt

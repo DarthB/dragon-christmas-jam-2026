@@ -27,7 +27,7 @@ pub(crate) struct GameAssets {
     pub(crate) snd_impact_rock: Handle<AudioSource>,
 
     // Dialogs
-    pub(crate) _story: Handle<AudioSource>,
+    pub(crate) story: Handle<AudioSource>,
 }
 
 pub(super) fn load_assets(mut commands: Commands, asset_server: Res<AssetServer>) {
@@ -44,6 +44,6 @@ pub(super) fn load_assets(mut commands: Commands, asset_server: Res<AssetServer>
         snd_rock_mg: asset_server.load("sounds/rock_mg.ogg"),
         snd_impact_fireball: asset_server.load("sounds/fireball_impact.ogg"),
         snd_impact_rock: asset_server.load("sounds/rock_impact.ogg"),
-        _story: asset_server.load("story/dragon_intro.mp3"),
+        story: asset_server.load("story/dragon_intro.mp3"),
     });
 }
