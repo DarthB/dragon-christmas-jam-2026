@@ -16,7 +16,7 @@ use crate::{
     weapons::{Weapon, attach_weapons},
 };
 
-const PLAYER_MOVED_PX: f32 = 400.0;
+const PLAYER_MOVED_PX: f32 = 200.0;
 const SPAWN_Y: f32 = 600.0;
 
 pub(super) fn plugin(app: &mut App) {
@@ -34,9 +34,10 @@ pub(super) fn plugin(app: &mut App) {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum WaveId {
     Tutorial,
-    #[expect(dead_code, reason = "started when wave transitions land")]
     FirstLevel,
 }
+
+const WAVE_ORDER: [WaveId; 2] = [WaveId::Tutorial, WaveId::FirstLevel];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum DialogId {
@@ -45,7 +46,6 @@ pub(crate) enum DialogId {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum WaitCondition {
-    #[expect(dead_code, reason = "used by later wave scripts")]
     EnemiesCleared,
     PlayerMoved,
     WeaponFired,
@@ -63,6 +63,7 @@ enum WaveEventKind {
     ShowText {
         text: &'static str,
         duration: f32,
+        style: WaveTextStyle,
     },
     PlayDialog {
         dialog: DialogId,
@@ -73,6 +74,12 @@ enum WaveEventKind {
     Wait {
         conditions: Vec<WaitCondition>,
     },
+}
+
+#[derive(Clone, Copy)]
+enum WaveTextStyle {
+    Info,
+    Splash,
 }
 
 #[derive(Clone)]
@@ -92,7 +99,22 @@ impl WaveEvent {
     fn text(time: f32, duration: f32, text: &'static str) -> Self {
         Self {
             time,
-            kind: WaveEventKind::ShowText { text, duration },
+            kind: WaveEventKind::ShowText {
+                text,
+                duration,
+                style: WaveTextStyle::Info,
+            },
+        }
+    }
+
+    fn splash(time: f32, duration: f32, text: &'static str) -> Self {
+        Self {
+            time,
+            kind: WaveEventKind::ShowText {
+                text,
+                duration,
+                style: WaveTextStyle::Splash,
+            },
         }
     }
 
@@ -186,34 +208,28 @@ impl Waves {
                 WaveEvent::space_thing(15.5, 0.0, -300.0, 300.0),
                 // Rest ~3.5s
                 // Zipper — steer the player across the screen, then back
-                WaveEvent::asteroid(20.0, -500.0),
-                WaveEvent::asteroid(20.7, -250.0),
-                WaveEvent::asteroid(21.4, 0.0),
-                WaveEvent::asteroid(22.1, 250.0),
-                WaveEvent::asteroid(22.8, 500.0),
-                WaveEvent::asteroid(25.0, 500.0),
-                WaveEvent::asteroid(25.7, 250.0),
-                WaveEvent::asteroid(26.4, 0.0),
-                WaveEvent::asteroid(27.1, -250.0),
-                WaveEvent::asteroid(27.8, -500.0),
-                // Rest ~3.5s
-                // Wall with a center corridor, then a weaver in that lane
-                WaveEvent::asteroid(32.0, -520.0),
-                WaveEvent::asteroid(32.0, -280.0),
-                WaveEvent::asteroid(32.0, 280.0),
-                WaveEvent::asteroid(32.0, 520.0),
-                WaveEvent::asteroid(34.5, -400.0),
-                WaveEvent::asteroid(34.5, 400.0),
-                WaveEvent::space_thing(36.0, 0.0, -160.0, 160.0),
-                // Rest ~3s
-                // Finale — two side weavers plus a last sprinkle
-                WaveEvent::space_thing(39.5, -320.0, -520.0, -80.0),
-                WaveEvent::space_thing(39.5, 320.0, 80.0, 520.0),
-                WaveEvent::asteroid(41.0, 0.0),
-                WaveEvent::asteroid(42.0, -300.0),
-                WaveEvent::asteroid(42.0, 300.0),
+                WaveEvent::asteroid(18.0, -500.0),
+                WaveEvent::asteroid(18.7, -250.0),
+                WaveEvent::asteroid(19.4, 0.0),
+                WaveEvent::asteroid(20.1, 250.0),
+                WaveEvent::asteroid(20.8, 500.0),
+                WaveEvent::asteroid(23.0, 500.0),
+                WaveEvent::asteroid(23.7, 250.0),
+                WaveEvent::asteroid(24.4, 0.0),
+                WaveEvent::asteroid(25.1, -250.0),
+                WaveEvent::asteroid(25.8, -500.0),
+                WaveEvent::wait(26.0, [WaitCondition::EnemiesCleared]),
             ]),
-            first_level: Wave::from_events([]),
+            first_level: Wave::from_events([
+                WaveEvent::splash(0.0, 2.4, "WAVE 2"),
+                WaveEvent::text(2.5, 2.6, "Fighting starts in upcoming versions."),
+                WaveEvent::asteroid(4.0, -280.0),
+                 WaveEvent::text(5.2, 2.6, "Enemies will shoot back."),
+                WaveEvent::asteroid(7.0, 280.0),
+                 WaveEvent::text(7.5, 2.6, "Unlock more powers, and gimicks"),
+                WaveEvent::asteroid(9.0, 0.0),
+                WaveEvent::wait(10.0, [WaitCondition::EnemiesCleared]),
+            ]),
         }
     }
 
@@ -256,6 +272,15 @@ impl WavePlayback {
     pub(crate) fn finished(&self, waves: &Waves) -> bool {
         self.waiting.is_none() && self.next >= waves.get(self.current).events.len()
     }
+
+    pub(crate) fn campaign_complete(&self, waves: &Waves) -> bool {
+        next_wave(self.current).is_none() && self.finished(waves)
+    }
+}
+
+fn next_wave(id: WaveId) -> Option<WaveId> {
+    let index = WAVE_ORDER.iter().position(|&wave| wave == id)?;
+    WAVE_ORDER.get(index + 1).copied()
 }
 
 #[derive(Component)]
@@ -299,7 +324,15 @@ fn tick_wave(
         }
 
         if playback.next >= waves.get(playback.current).events.len() {
-            return;
+            let Some(next_id) = next_wave(playback.current) else {
+                return;
+            };
+            playback.current = next_id;
+            playback.elapsed = 0.0;
+            playback.next = 0;
+            playback.waiting = None;
+            allow_tick = false;
+            continue;
         }
         let event = waves.get(playback.current).events[playback.next].clone();
         if event.time > playback.elapsed {
@@ -318,8 +351,12 @@ fn tick_wave(
             WaveEventKind::Spawn { craft, pos, ai } => {
                 spawn_wave_craft(&mut commands, &crafts, &mut rng, *craft, *pos, *ai);
             }
-            WaveEventKind::ShowText { text, duration } => {
-                show_wave_text(&mut commands, &wave_ui, text, *duration);
+            WaveEventKind::ShowText {
+                text,
+                duration,
+                style,
+            } => {
+                show_wave_text(&mut commands, &wave_ui, text, *duration, *style);
             }
             WaveEventKind::PlayDialog { dialog } => {
                 play_or_queue_dialog(&mut commands, &assets, &mut playback, *dialog);
@@ -382,20 +419,45 @@ fn show_wave_text(
     wave_ui: &Query<Entity, With<WaveUi>>,
     text: &str,
     duration: f32,
+    style: WaveTextStyle,
 ) {
     for entity in wave_ui {
         commands.entity(entity).despawn();
     }
 
+    let (node, background, font_size, color) = match style {
+        WaveTextStyle::Info => (
+            Node {
+                width: Val::Percent(100.0),
+                position_type: PositionType::Absolute,
+                top: Val::Px(64.0),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundColor(Color::NONE),
+            FontSize::Px(32.0),
+            Color::WHITE,
+        ),
+        WaveTextStyle::Splash => (
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                position_type: PositionType::Absolute,
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                flex_direction: FlexDirection::Column,
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.04, 0.0, 0.1, 0.42)),
+            FontSize::Px(96.0),
+            Color::srgb(1.0, 0.78, 0.22),
+        ),
+    };
+
     commands.spawn((
-        Node {
-            width: Val::Percent(100.0),
-            position_type: PositionType::Absolute,
-            top: Val::Px(64.0),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            ..default()
-        },
+        node,
+        background,
         WaveUi,
         GameplayEntity,
         TimedText {
@@ -404,10 +466,10 @@ fn show_wave_text(
         children![(
             Text::new(text),
             TextFont {
-                font_size: FontSize::Px(32.0),
+                font_size,
                 ..default()
             },
-            TextColor(Color::WHITE),
+            TextColor(color),
         )],
     ));
 }

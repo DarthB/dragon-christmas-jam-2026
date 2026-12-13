@@ -4,7 +4,7 @@ use bevy::prelude::*;
 
 use crate::{GameSet, PlayingState, movement::Velocity};
 
-const OFFSCREEN_Y: f32 = -900.0;
+const OFFSCREEN_Y: f32 = -500.0;
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(

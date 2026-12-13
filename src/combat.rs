@@ -62,7 +62,7 @@ fn victory_or_lost(
 ) {
     if player.is_empty() {
         next_state.set(PlayingState::GameOver);
-    } else if playback.finished(&waves) && enemies.is_empty() {
+    } else if playback.campaign_complete(&waves) && enemies.is_empty() {
         next_state.set(PlayingState::Won);
     }
 }
