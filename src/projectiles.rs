@@ -44,7 +44,7 @@ pub struct ProjectileConfig {
 pub struct Projectile {
     pub lifetime: f32,
     pub damage: f32,
-    #[expect(unused, reason="In dev")]
+    #[expect(unused, reason = "In dev")]
     pub kind: ProjectileTypes,
 }
 

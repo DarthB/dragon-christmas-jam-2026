@@ -3,7 +3,7 @@ use avian2d::prelude::*;
 use bevy::prelude::*;
 
 use crate::{
-    GameSet, 
+    GameSet,
     collision::ColliderKind::{Other, PlayerProjectile},
     combat::DamageEvent,
     enemy::EnemyMarker,
@@ -21,7 +21,7 @@ pub enum ColliderShape {
         radius: f32,
         offset: Vec2,
     },
-    #[expect(unused, reason="In dev")]
+    #[expect(unused, reason = "In dev")]
     Aabb {
         half_extents: Vec2,
         offset: Vec2,
@@ -62,7 +62,7 @@ impl ColliderShape {
     }
 }
 
-#[expect(unused, reason="In dev")]
+#[expect(unused, reason = "In dev")]
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum ColliderKind {
     Player(Entity),

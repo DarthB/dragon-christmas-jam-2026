@@ -1,2 +1,7 @@
 /target
 /screenshots
+
+# Generated WASM / JS bindings
+wasm/*.js
+wasm/*_bg.wasm
+wasm/assets

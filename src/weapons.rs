@@ -6,7 +6,7 @@ use crate::{
     GameSet, PlayingState,
     craft::{CraftId, Crafts, GameplayEntity, spawn_from_config},
     player::PlayerWeapon,
-    projectiles::{Projectile},
+    projectiles::Projectile,
 };
 
 pub(super) fn plugin(app: &mut App) {

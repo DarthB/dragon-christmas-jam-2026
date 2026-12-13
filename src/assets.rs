@@ -1,7 +1,7 @@
 //! Contains the global list of game assets and registers it as a resource.
 use bevy::prelude::*;
 
-#[expect(unused, reason="still in dev")]
+#[expect(unused, reason = "still in dev")]
 #[derive(Resource)]
 pub(crate) struct GameAssets {
     // Player

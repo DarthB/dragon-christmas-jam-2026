@@ -1,6 +1,16 @@
 use avian2d::PhysicsPlugins;
 use bevy::{
-    prelude::*, render::view::screenshot::{Screenshot, save_to_disk}, window::{CursorGrabMode, CursorOptions, PresentMode, PrimaryWindow, WindowMode},
+    prelude::*,
+    render::view::screenshot::{Screenshot, save_to_disk},
+    window::{
+        CursorGrabMode, CursorOptions, PresentMode, PrimaryWindow, WindowMode, WindowResolution,
+    },
+};
+
+#[cfg(target_arch = "wasm32")]
+use bevy::{
+    asset::AssetMetaCheck,
+    log::{Level, LogPlugin},
 };
 
 use crate::{assets::load_assets, craft::init_crafts};
@@ -57,6 +67,31 @@ fn main() {
         GameSet::Collision,
         GameSet::GameLogic,
     );
+
+    let default_plugin = DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            title: "Dragon - Call of the Shadows".into(),
+            mode: WindowMode::Windowed, // or WindowedFullscreen / Fullscreen
+            focused: true,              // request focus on start
+            present_mode: PresentMode::AutoVsync,
+            resolution: WindowResolution::new(1600, 900),
+            ..default()
+        }),
+        ..default()
+    });
+
+    #[cfg(target_arch = "wasm32")]
+    let default_plugin = default_plugin
+        .set(AssetPlugin {
+            meta_check: AssetMetaCheck::Never,
+            ..default()
+        })
+        .set(LogPlugin {
+            level: Level::INFO,
+            filter: "wgpu=error,naga=warn,bevy_core_pipeline=error,bevy_pbr=error".to_string(),
+            ..default()
+        });
+
     App::new()
         .insert_resource(GameRng(StdRng::from_os_rng()))
         .configure_sets(
@@ -65,16 +100,7 @@ fn main() {
         )
         .configure_sets(Update, sets.chain().run_if(in_state(AppState::Playing)))
         .add_plugins((
-            DefaultPlugins.set(WindowPlugin {
-                primary_window: Some(Window {
-                    title: "Dragon - Call of the Shadows".into(),
-                    mode: WindowMode::Windowed, // or WindowedFullscreen / Fullscreen
-                    focused: true,              // request focus on start
-                    present_mode: PresentMode::AutoVsync,
-                    ..default()
-                }),
-                ..default()
-            }),
+            default_plugin,
             PhysicsPlugins::default(),
             collision::plugin,
             combat::plugin,
@@ -95,7 +121,7 @@ fn main() {
         )
         .add_systems(PreStartup, (load_assets, init_crafts).chain())
         .add_systems(PreUpdate, manage_cursor)
-        .add_systems(Update, screenshot_on_P)
+        .add_systems(Update, screenshot_on_key_p)
         .add_systems(OnEnter(AppState::Loading), finish_loading)
         .add_systems(OnEnter(PlayingState::GameOver), show_game_over)
         .add_systems(OnExit(PlayingState::GameOver), despawn_gameover)
@@ -106,14 +132,15 @@ fn main() {
 
 fn transition_from_gameover(
     keys: Res<ButtonInput<KeyCode>>,
-    mut exit: MessageWriter<AppExit>,
     mut next_app: ResMut<NextState<AppState>>,
     mut next_playing: ResMut<NextState<PlayingState>>,
+    #[cfg(not(target_arch = "wasm32"))] mut exit: MessageWriter<AppExit>,
 ) {
     if keys.pressed(KeyCode::Enter) {
         next_playing.set(PlayingState::Normal);
         next_app.set(AppState::Playing);
     }
+    #[cfg(not(target_arch = "wasm32"))]
     if keys.just_pressed(KeyCode::Escape) {
         exit.write(AppExit::Success);
     }
@@ -212,7 +239,7 @@ fn manage_cursor(
     }
 }
 
-fn screenshot_on_P(
+fn screenshot_on_key_p(
     mut commands: Commands,
     input: Res<ButtonInput<KeyCode>>,
     mut counter: Local<u32>,

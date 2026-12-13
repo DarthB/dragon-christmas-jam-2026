@@ -23,7 +23,7 @@ pub(crate) struct Combat {
 pub(crate) struct DamageEvent {
     pub(crate) target: Entity,
     pub(crate) amount: f32,
-    #[expect(unused, reason="In dev")]
+    #[expect(unused, reason = "In dev")]
     pub(crate) source: Entity,
 }
 

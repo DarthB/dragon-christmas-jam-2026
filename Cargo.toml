@@ -15,11 +15,21 @@ opt-level = 1
 [profile.dev.package."*"]
 opt-level = 3
 
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"          # optimize for size
+lto = "fat"              # full link-time optimization
+codegen-units = 1        # better optimization, slower compile
+panic = "abort"          # smaller binary
+
 [dependencies]
 avian2d = "0.8"
 bevy = { version = "0.20", features = ["mp3"] }
 bevy-inspector-egui = "0.38"
 rand = "0.9"
+
+[target.'cfg(all(target_family = "wasm", any(target_os = "unknown", target_os = "none")))'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }
 
 # These lints may be important signals about code quality, but normal Bevy code
 # commonly triggers them and the CI workflow treats them as errors, so we've
