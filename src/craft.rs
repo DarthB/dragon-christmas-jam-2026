@@ -80,7 +80,7 @@ impl Crafts {
         Self {
             player: CraftConfig {
                 sprite: assets.dragon.clone(),
-                tint: Some(Color::srgb(1.0, 0.4, 0.1)),
+                tint: Some(Color::srgb(0.75, 0.3, 0.1)),
                 rotation: 0.,
                 scale: 0.25,
                 colliders: vec![

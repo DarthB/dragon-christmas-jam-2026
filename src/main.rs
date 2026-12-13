@@ -25,6 +25,7 @@ mod combat;
 mod craft;
 mod editor;
 mod enemy;
+mod layer;
 mod movement;
 mod player;
 mod projectiles;
@@ -108,6 +109,7 @@ fn main() {
             craft::plugin,
             editor::plugin,
             enemy::plugin,
+            layer::plugin,
             movement::plugin,
             player::plugin,
             projectiles::plugin,
