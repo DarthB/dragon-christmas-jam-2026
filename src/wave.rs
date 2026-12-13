@@ -8,6 +8,7 @@ use rand::Rng as _;
 use crate::{
     AppState, GameRng, GameSet, PlayingState,
     assets::GameAssets,
+    audio::{VOL_DIALOG, oneshot},
     combat::Combat,
     craft::{CraftId, Crafts, GameplayEntity, spawn_from_config},
     enemy::{AiBehavior, Direction, EnemyMarker},
@@ -491,11 +492,7 @@ fn spawn_dialog(commands: &mut Commands, assets: &GameAssets, dialog: DialogId) 
     let handle = match dialog {
         DialogId::Intro => assets.story.clone(),
     };
-    commands.spawn((
-        AudioPlayer::new(handle),
-        PlaybackSettings::DESPAWN,
-        GameplayEntity,
-    ));
+    commands.spawn((oneshot(handle, VOL_DIALOG), GameplayEntity));
 }
 
 fn attach_player_weapon(

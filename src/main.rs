@@ -19,6 +19,7 @@ use rand::SeedableRng;
 use rand::rngs::StdRng;
 
 mod assets;
+mod audio;
 mod collision;
 mod combat;
 mod craft;

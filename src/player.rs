@@ -1,7 +1,14 @@
 //! The player module contains the input processing of the player and details like score, money and name.
 use bevy::{input::mouse::AccumulatedMouseMotion, prelude::*};
 
-use crate::{GameSet, PlayingState, movement::Velocity, weapons::Weapon};
+use crate::{
+    GameSet, PlayingState,
+    assets::GameAssets,
+    audio::{VOL_MG_LOOP, looping},
+    craft::CraftId,
+    movement::Velocity,
+    weapons::Weapon,
+};
 
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<PlayerMovementConfig>()
@@ -25,6 +32,9 @@ pub(crate) struct PlayerMarker;
 
 #[derive(Component, Clone, Copy)]
 pub(crate) struct PlayerWeapon;
+
+#[derive(Component)]
+struct RockMgLoop;
 
 #[derive(Resource, Default)]
 struct MouseAccum(Vec2);
@@ -55,11 +65,33 @@ impl Default for PlayerMovementConfig {
 fn player_input(
     mouse: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
-    weapon_query: Query<&mut Weapon, With<PlayerWeapon>>,
+    mut weapon_query: Query<&mut Weapon, With<PlayerWeapon>>,
+    player: Query<Entity, With<PlayerMarker>>,
+    mg_loop: Query<Entity, With<RockMgLoop>>,
+    mut commands: Commands,
+    assets: Res<GameAssets>,
 ) {
     let active_weapons = keys.pressed(KeyCode::Space) || mouse.pressed(MouseButton::Left);
-    for mut weapon in weapon_query {
+    let mut has_rock = false;
+    for mut weapon in &mut weapon_query {
         weapon.active = active_weapons;
+        has_rock |= weapon.config.projectile == CraftId::Rock;
+    }
+
+    let should_play = active_weapons && has_rock;
+    match (should_play, mg_loop.single()) {
+        (true, Err(_)) => {
+            let Ok(player) = player.single() else {
+                return;
+            };
+            commands.entity(player).with_children(|parent| {
+                parent.spawn((looping(assets.snd_rock_mg.clone(), VOL_MG_LOOP), RockMgLoop));
+            });
+        }
+        (false, Ok(entity)) => {
+            commands.entity(entity).despawn();
+        }
+        _ => {}
     }
 }
 

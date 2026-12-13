@@ -4,6 +4,8 @@ use bevy::prelude::*;
 
 use crate::{
     GameSet, PlayingState,
+    assets::GameAssets,
+    audio::{VOL_FIREBALL, oneshot},
     craft::{CraftId, Crafts, GameplayEntity, spawn_from_config},
     player::PlayerWeapon,
     projectiles::Projectile,
@@ -59,6 +61,7 @@ fn fire_weapons(
     mut commands: Commands,
     time: Res<Time>,
     crafts: Res<Crafts>,
+    assets: Res<GameAssets>,
     mut weapons: Query<(&mut Weapon, &GlobalTransform)>,
 ) {
     let dt = time.delta_secs();
@@ -93,6 +96,12 @@ fn fire_weapons(
             ),
             (),
         );
+        if weapon.config.projectile == CraftId::Fireball {
+            commands.spawn((
+                oneshot(assets.snd_fireball.clone(), VOL_FIREBALL),
+                GameplayEntity,
+            ));
+        }
         weapon.cooldown += 1.0 / weapon.config.fire_rate;
     }
 }

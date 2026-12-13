@@ -5,5 +5,7 @@
 wasm/*.js
 wasm/*_bg.wasm
 wasm/assets
+wasm.zip
 
 scratch.txt
+.DS_Store

@@ -95,6 +95,7 @@ fn player_hit_enemy(
     enemies: Query<(), With<EnemyMarker>>,
     projectiles: Query<&Projectile>,
     mut damage_events: MessageWriter<DamageEvent>,
+    mut commands: Commands,
 ) {
     for event in collisions.read() {
         let a = event.collider1;
@@ -111,6 +112,7 @@ fn player_hit_enemy(
                     amount: dmg,
                     source: projectile,
                 });
+                commands.entity(projectile).despawn();
             }
 
             // player enemy collision
