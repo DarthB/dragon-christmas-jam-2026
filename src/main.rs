@@ -110,6 +110,7 @@ fn main() {
             movement::plugin,
             player::plugin,
             projectiles::plugin,
+            wave::plugin,
             weapons::plugin,
         ))
         .insert_state(AppState::default())

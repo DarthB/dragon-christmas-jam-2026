@@ -1,17 +1,14 @@
 //! Generates/Crafts objects like the player and the different enemy variants.
 
-use std::f32::consts::PI;
-
 use avian2d::prelude::*;
 use bevy::prelude::*;
-use rand::Rng as _;
 
 use crate::{
-    AppState, GameRng,
+    AppState,
     assets::GameAssets,
     collision::ColliderShape,
     combat::Combat,
-    enemy::{AiBehavior, Direction, EnemyMarker},
+    enemy::AiBehavior,
     movement::{FixedTransform, RestrictToWindow, Velocity},
     player::{PlayerMarker, PlayerMovementConfig, PlayerWeapon},
     projectiles::ProjectileConfig,
@@ -29,12 +26,6 @@ pub(super) fn plugin(app: &mut App) {
 
 #[derive(Component, Clone, Copy)]
 pub(crate) struct GameplayEntity;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum EnemyTypes {
-    Asteroid,
-    SpaceThing,
-}
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CraftId {
@@ -271,40 +262,9 @@ pub(crate) fn spawn_from_config(
 fn setup(
     mut commands: Commands,
     movement_config: Res<PlayerMovementConfig>,
-    mut rng: ResMut<GameRng>,
     assets: Res<GameAssets>,
 ) {
     spawn_player(&mut commands, movement_config, &assets);
-    spawn_enemy(
-        EnemyTypes::Asteroid,
-        Vec2::new(300., 400.),
-        &mut commands,
-        &mut rng,
-        &assets,
-    );
-    spawn_enemy(
-        EnemyTypes::Asteroid,
-        Vec2::new(-150., 500.),
-        &mut commands,
-        &mut rng,
-        &assets,
-    );
-    spawn_enemy(
-        EnemyTypes::Asteroid,
-        Vec2::new(0., 600.),
-        &mut commands,
-        &mut rng,
-        &assets,
-    );
-    spawn_enemy(
-        EnemyTypes::SpaceThing,
-        Vec2::new(0., 800.),
-        &mut commands,
-        &mut rng,
-        &assets,
-    );
-
-    //commands.spawn(AudioPlayer::new(assets.story.clone()));
 }
 
 fn spawn_player(
@@ -331,38 +291,6 @@ fn spawn_player(
         ),
         (PlayerWeapon, GameplayEntity),
     );
-}
-
-fn spawn_enemy(
-    kind: EnemyTypes,
-    pos: Vec2,
-    commands: &mut Commands,
-    rng: &mut GameRng,
-    assets: &Res<GameAssets>,
-) {
-    let crafts = Crafts::default_with_assets(assets);
-    match kind {
-        EnemyTypes::Asteroid => {
-            let angle = rng.0.random_range(0.0..2. * PI);
-            let config = crafts.get_adapted(CraftId::Asteroid, |config| {
-                config.rotation = angle;
-            });
-            spawn_from_config(commands, &config, pos, (GameplayEntity, EnemyMarker), ());
-        }
-        EnemyTypes::SpaceThing => {
-            spawn_from_config(
-                commands,
-                crafts.get(CraftId::SpaceThing),
-                pos,
-                (
-                    AiBehavior::LeftRight(-200., 200.),
-                    Direction::Left,
-                    (GameplayEntity, EnemyMarker),
-                ),
-                (),
-            );
-        }
-    }
 }
 
 fn despawn_all_gameplay_entities(

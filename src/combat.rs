@@ -2,7 +2,12 @@
 
 use bevy::prelude::*;
 
-use crate::{GameSet, PlayingState, enemy::EnemyMarker, player::PlayerMarker};
+use crate::{
+    GameSet, PlayingState,
+    enemy::EnemyMarker,
+    player::PlayerMarker,
+    wave::{WavePlayback, Waves},
+};
 
 pub(super) fn plugin(app: &mut App) {
     app.add_message::<DamageEvent>().add_systems(
@@ -51,11 +56,13 @@ fn apply_damage(
 fn victory_or_lost(
     player: Query<(), With<PlayerMarker>>,
     enemies: Query<(), With<EnemyMarker>>,
+    playback: Res<WavePlayback>,
+    waves: Res<Waves>,
     mut next_state: ResMut<NextState<PlayingState>>,
 ) {
     if player.is_empty() {
         next_state.set(PlayingState::GameOver);
-    } else if enemies.is_empty() {
+    } else if playback.finished(&waves) && enemies.is_empty() {
         next_state.set(PlayingState::Won);
     }
 }
