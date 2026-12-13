@@ -13,10 +13,11 @@ use crate::{
     enemy::{AiBehavior, Direction, EnemyMarker},
     player::{PlayerMarker, PlayerWeapon},
     projectiles::Projectile,
-    weapons::attach_weapons,
+    weapons::{Weapon, attach_weapons},
 };
 
-const PLAYER_MOVED_PX: f32 = 64.0;
+const PLAYER_MOVED_PX: f32 = 400.0;
+const SPAWN_Y: f32 = 600.0;
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnEnter(AppState::Playing), setup_wave)
@@ -38,7 +39,6 @@ pub(crate) enum WaveId {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[expect(dead_code, reason = "played once FirstLevel dialog is authored")]
 pub(crate) enum DialogId {
     Intro,
 }
@@ -112,12 +112,24 @@ impl WaveEvent {
         }
     }
 
-    #[expect(dead_code, reason = "used once FirstLevel dialog is authored")]
     fn dialog(time: f32, dialog: DialogId) -> Self {
         Self {
             time,
             kind: WaveEventKind::PlayDialog { dialog },
         }
+    }
+
+    fn asteroid(time: f32, x: f32) -> Self {
+        Self::spawn(time, CraftId::Asteroid, Vec2::new(x, SPAWN_Y), None)
+    }
+
+    fn space_thing(time: f32, x: f32, min_x: f32, max_x: f32) -> Self {
+        Self::spawn(
+            time,
+            CraftId::SpaceThing,
+            Vec2::new(x, SPAWN_Y),
+            Some(AiBehavior::LeftRight(min_x, max_x)),
+        )
     }
 }
 
@@ -156,16 +168,50 @@ impl Waves {
                 WaveEvent::attach_weapon(0.5, CraftId::Rock),
                 WaveEvent::text(0.5, 4.0, "Left click to shoot"),
                 WaveEvent::wait(0.5, [WaitCondition::WeaponFired]),
+                WaveEvent::dialog(0.5, DialogId::Intro),
                 WaveEvent::text(0.75, 4.0, "Dodge or destory obstacles"),
-                WaveEvent::spawn(2.0, CraftId::Asteroid, Vec2::new(300.0, 400.0), None),
-                WaveEvent::spawn(2.0, CraftId::Asteroid, Vec2::new(-150.0, 500.0), None),
-                WaveEvent::spawn(2.5, CraftId::Asteroid, Vec2::new(0.0, 600.0), None),
-                WaveEvent::spawn(
-                    5.0,
-                    CraftId::SpaceThing,
-                    Vec2::new(0.0, 800.0),
-                    Some(AiBehavior::LeftRight(-200.0, 200.0)),
-                ),
+                // Warmup — one threat at a time
+                WaveEvent::asteroid(2.0, -300.0),
+                WaveEvent::asteroid(3.5, 300.0),
+                WaveEvent::asteroid(5.0, 0.0),
+                WaveEvent::space_thing(6.5, 0.0, -200.0, 200.0),
+                // Rest ~3s
+                // Pairs — cover two lanes, then the middle
+                WaveEvent::asteroid(11.0, -500.0),
+                WaveEvent::asteroid(11.0, 500.0),
+                WaveEvent::attach_weapon(12.5, CraftId::Fireball),
+                WaveEvent::asteroid(12.5, -300.0),
+                WaveEvent::asteroid(12.5, 300.0),
+                WaveEvent::asteroid(14.0, 0.0),
+                WaveEvent::space_thing(15.5, 0.0, -300.0, 300.0),
+                // Rest ~3.5s
+                // Zipper — steer the player across the screen, then back
+                WaveEvent::asteroid(20.0, -500.0),
+                WaveEvent::asteroid(20.7, -250.0),
+                WaveEvent::asteroid(21.4, 0.0),
+                WaveEvent::asteroid(22.1, 250.0),
+                WaveEvent::asteroid(22.8, 500.0),
+                WaveEvent::asteroid(25.0, 500.0),
+                WaveEvent::asteroid(25.7, 250.0),
+                WaveEvent::asteroid(26.4, 0.0),
+                WaveEvent::asteroid(27.1, -250.0),
+                WaveEvent::asteroid(27.8, -500.0),
+                // Rest ~3.5s
+                // Wall with a center corridor, then a weaver in that lane
+                WaveEvent::asteroid(32.0, -520.0),
+                WaveEvent::asteroid(32.0, -280.0),
+                WaveEvent::asteroid(32.0, 280.0),
+                WaveEvent::asteroid(32.0, 520.0),
+                WaveEvent::asteroid(34.5, -400.0),
+                WaveEvent::asteroid(34.5, 400.0),
+                WaveEvent::space_thing(36.0, 0.0, -160.0, 160.0),
+                // Rest ~3s
+                // Finale — two side weavers plus a last sprinkle
+                WaveEvent::space_thing(39.5, -320.0, -520.0, -80.0),
+                WaveEvent::space_thing(39.5, 320.0, 80.0, 520.0),
+                WaveEvent::asteroid(41.0, 0.0),
+                WaveEvent::asteroid(42.0, -300.0),
+                WaveEvent::asteroid(42.0, 300.0),
             ]),
             first_level: Wave::from_events([]),
         }
@@ -233,9 +279,10 @@ fn tick_wave(
     crafts: Res<Crafts>,
     mut rng: ResMut<GameRng>,
     assets: Res<GameAssets>,
-    player: Query<(Entity, &Transform, &Combat), With<PlayerMarker>>,
+    mut player: Query<(Entity, &Transform, &Combat), With<PlayerMarker>>,
     enemies: Query<(), With<EnemyMarker>>,
     player_projectiles: Query<Entity, (With<Projectile>, With<PlayerWeapon>)>,
+    attached_weapons: Query<&Weapon, With<PlayerWeapon>>,
     wave_ui: Query<Entity, With<WaveUi>>,
 ) {
     let mut allow_tick = playback.waiting.is_none();
@@ -278,7 +325,13 @@ fn tick_wave(
                 play_or_queue_dialog(&mut commands, &assets, &mut playback, *dialog);
             }
             WaveEventKind::AttachWeapon { projectile } => {
-                attach_player_weapon(&mut commands, &crafts, &player, *projectile);
+                attach_player_weapon(
+                    &mut commands,
+                    &crafts,
+                    &mut player,
+                    &attached_weapons,
+                    *projectile,
+                );
             }
         }
     }
@@ -292,8 +345,8 @@ fn snapshot_wait(
     ActiveWait {
         conditions,
         player_start_pos: player
-            .iter()
-            .next()
+            .single()
+            .ok()
             .map(|(_, transform, _)| transform.translation.truncate()),
         projectiles_at_start: player_projectiles.iter().collect(),
     }
@@ -311,17 +364,16 @@ fn wait_satisfied(
             let Some(start) = wait.player_start_pos else {
                 return false;
             };
-            player.iter().next().is_some_and(|(_, transform, _)| {
-                transform.translation.truncate().distance(start) > PLAYER_MOVED_PX
+            player.single().is_ok_and(|(_, transform, _)| {
+                transform.translation.truncate().distance(start) >= PLAYER_MOVED_PX
             })
         }
         WaitCondition::WeaponFired => player_projectiles
             .iter()
             .any(|entity| !wait.projectiles_at_start.contains(&entity)),
         WaitCondition::PlayerHealthBelow(threshold) => player
-            .iter()
-            .next()
-            .is_some_and(|(_, _, combat)| combat.health < threshold),
+            .single()
+            .is_ok_and(|(_, _, combat)| combat.health < threshold),
     })
 }
 
@@ -387,12 +439,20 @@ fn spawn_dialog(commands: &mut Commands, assets: &GameAssets, dialog: DialogId) 
 fn attach_player_weapon(
     commands: &mut Commands,
     crafts: &Crafts,
-    player: &Query<(Entity, &Transform, &Combat), With<PlayerMarker>>,
+    player: &mut Query<(Entity, &Transform, &Combat), With<PlayerMarker>>,
+    attached: &Query<&Weapon, With<PlayerWeapon>>,
     projectile: CraftId,
 ) {
-    let Some((player_entity, _, _)) = player.iter().next() else {
+    let Ok((player_entity, _, _)) = player.single_mut() else {
         return;
     };
+    if attached
+        .iter()
+        .any(|weapon| weapon.config.projectile == projectile)
+    {
+        warn!("Player weapon {projectile:?} is already attached, skipping");
+        return;
+    }
     let weapons: Vec<_> = crafts
         .get(CraftId::Dragon)
         .weapons

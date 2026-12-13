@@ -27,7 +27,7 @@ pub(super) fn plugin(app: &mut App) {
 #[derive(Component, Clone, Copy)]
 pub(crate) struct GameplayEntity;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CraftId {
     Dragon,
     Asteroid,

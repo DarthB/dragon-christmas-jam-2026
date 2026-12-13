@@ -4,12 +4,20 @@ use bevy::prelude::*;
 
 use crate::{GameSet, PlayingState, movement::Velocity};
 
+const OFFSCREEN_Y: f32 = -900.0;
+
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
         ai_simple_left_right
             .run_if(in_state(PlayingState::Normal))
             .in_set(GameSet::InputAndAi),
+    )
+    .add_systems(
+        Update,
+        despawn_offscreen_enemies
+            .run_if(in_state(PlayingState::Normal))
+            .in_set(GameSet::GameLogic),
     );
 }
 
@@ -43,6 +51,17 @@ pub(super) fn ai_simple_left_right(
             *direction = Direction::Right;
         } else if transform.translation.x > max_x {
             *direction = Direction::Left;
+        }
+    }
+}
+
+fn despawn_offscreen_enemies(
+    mut commands: Commands,
+    enemies: Query<(Entity, &Transform), With<EnemyMarker>>,
+) {
+    for (entity, transform) in &enemies {
+        if transform.translation.y <= OFFSCREEN_Y {
+            commands.entity(entity).despawn();
         }
     }
 }
