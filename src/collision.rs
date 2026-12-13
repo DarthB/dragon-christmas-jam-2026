@@ -8,7 +8,7 @@ use crate::{
     combat::DamageEvent,
     enemy::EnemyMarker,
     player::PlayerMarker,
-    projectiles::Projectile,
+    projectiles::{Projectile, ProjectileTypes},
 };
 
 pub(super) fn plugin(app: &mut App) {
@@ -67,7 +67,7 @@ impl ColliderShape {
 enum ColliderKind {
     Player(Entity),
     Enemy(Entity),
-    PlayerProjectile(Entity, f32),
+    PlayerProjectile(Entity, f32, ProjectileTypes),
     EnemyProjectile(Entity, f32),
     Other(Entity),
 }
@@ -83,7 +83,7 @@ fn classify(
     } else if enemies.contains(entity) {
         ColliderKind::Enemy(entity)
     } else if let Ok(proj) = projectiles.get(entity) {
-        PlayerProjectile(entity, proj.damage)
+        PlayerProjectile(entity, proj.damage, proj.kind)
     } else {
         Other(entity)
     }
@@ -105,12 +105,14 @@ fn player_hit_enemy(
 
         match (kind_a, kind_b) {
             // projectiles hit enemies
-            (ColliderKind::Enemy(enemy), ColliderKind::PlayerProjectile(projectile, dmg))
-            | (ColliderKind::PlayerProjectile(projectile, dmg), ColliderKind::Enemy(enemy)) => {
+            (ColliderKind::Enemy(enemy), ColliderKind::PlayerProjectile(projectile, dmg, kind))
+            | (ColliderKind::PlayerProjectile(projectile, dmg, kind), ColliderKind::Enemy(enemy)) =>
+            {
                 damage_events.write(DamageEvent {
                     target: enemy,
                     amount: dmg,
                     source: projectile,
+                    projectile: Some(kind),
                 });
                 commands.entity(projectile).despawn();
             }
@@ -122,11 +124,13 @@ fn player_hit_enemy(
                     target: enemy,
                     amount: 20.,
                     source: player,
+                    projectile: None,
                 });
                 damage_events.write(DamageEvent {
                     target: player,
                     amount: 50.,
                     source: enemy,
+                    projectile: None,
                 });
             }
 
@@ -141,14 +145,14 @@ fn player_hit_enemy(
             | (_, ColliderKind::Other(_))
             | (ColliderKind::Player(_), ColliderKind::Player(_))
             | (ColliderKind::Enemy(_), ColliderKind::Enemy(_))
-            | (ColliderKind::PlayerProjectile(_, _), ColliderKind::PlayerProjectile(_, _))
+            | (ColliderKind::PlayerProjectile(_, _, _), ColliderKind::PlayerProjectile(_, _, _))
             | (ColliderKind::EnemyProjectile(_, _), ColliderKind::EnemyProjectile(_, _))
-            | (ColliderKind::PlayerProjectile(_, _), ColliderKind::Player(_))
-            | (ColliderKind::Player(_), ColliderKind::PlayerProjectile(_, _))
+            | (ColliderKind::PlayerProjectile(_, _, _), ColliderKind::Player(_))
+            | (ColliderKind::Player(_), ColliderKind::PlayerProjectile(_, _, _))
             | (ColliderKind::EnemyProjectile(_, _), ColliderKind::Enemy(_))
             | (ColliderKind::Enemy(_), ColliderKind::EnemyProjectile(_, _))
-            | (ColliderKind::EnemyProjectile(_, _), ColliderKind::PlayerProjectile(_, _))
-            | (ColliderKind::PlayerProjectile(_, _), ColliderKind::EnemyProjectile(_, _)) => {
+            | (ColliderKind::EnemyProjectile(_, _), ColliderKind::PlayerProjectile(_, _, _))
+            | (ColliderKind::PlayerProjectile(_, _, _), ColliderKind::EnemyProjectile(_, _)) => {
                 // do nothing
             }
         }

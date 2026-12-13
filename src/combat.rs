@@ -4,15 +4,19 @@ use bevy::prelude::*;
 
 use crate::{
     GameSet, PlayingState,
+    assets::GameAssets,
+    audio::{VOL_IMPACT_FIRE, VOL_IMPACT_ROCK, oneshot},
+    craft::GameplayEntity,
     enemy::EnemyMarker,
     player::PlayerMarker,
+    projectiles::ProjectileTypes,
     wave::{WavePlayback, Waves},
 };
 
 pub(super) fn plugin(app: &mut App) {
     app.add_message::<DamageEvent>().add_systems(
         FixedUpdate,
-        (apply_damage, victory_or_lost)
+        (play_impact_sounds, apply_damage, victory_or_lost)
             .chain()
             .run_if(in_state(PlayingState::Normal))
             .in_set(GameSet::GameLogic),
@@ -30,6 +34,24 @@ pub(crate) struct DamageEvent {
     pub(crate) amount: f32,
     #[expect(unused, reason = "In dev")]
     pub(crate) source: Entity,
+    pub(crate) projectile: Option<ProjectileTypes>,
+}
+
+fn play_impact_sounds(
+    mut damage_events: MessageReader<DamageEvent>,
+    mut commands: Commands,
+    assets: Res<GameAssets>,
+) {
+    for event in damage_events.read() {
+        let Some(kind) = event.projectile else {
+            continue;
+        };
+        let (handle, volume) = match kind {
+            ProjectileTypes::Rock => (assets.snd_impact_rock.clone(), VOL_IMPACT_ROCK),
+            ProjectileTypes::Fire => (assets.snd_impact_fireball.clone(), VOL_IMPACT_FIRE),
+        };
+        commands.spawn((oneshot(handle, volume), GameplayEntity));
+    }
 }
 
 fn apply_damage(

@@ -7,9 +7,7 @@ pub(crate) const VOL_DIALOG: Volume = Volume::Decibels(0.0);
 pub(crate) const VOL_EXPLOSION: Volume = Volume::Decibels(-6.0);
 pub(crate) const VOL_FIREBALL: Volume = Volume::Decibels(-24.0);
 pub(crate) const VOL_MG_LOOP: Volume = Volume::Decibels(-14.0);
-#[expect(dead_code, reason = "used by impact SFX")]
 pub(crate) const VOL_IMPACT_FIRE: Volume = Volume::Decibels(-12.0);
-#[expect(dead_code, reason = "used by impact SFX")]
 pub(crate) const VOL_IMPACT_ROCK: Volume = Volume::Decibels(-20.0);
 
 pub(crate) fn oneshot(
