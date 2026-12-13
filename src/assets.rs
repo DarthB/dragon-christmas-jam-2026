@@ -17,6 +17,11 @@ pub(crate) struct GameAssets {
     // Enemies
     pub(crate) sonde: Handle<Image>,
 
+    // Backgrounds
+    pub(crate) background: Handle<Image>,
+    pub(crate) nebula: Handle<Image>,
+
+
     // Sounds
     pub(crate) snd_fireball: Handle<AudioSource>,
     pub(crate) snd_explosion_heavy: Handle<AudioSource>,
@@ -37,6 +42,9 @@ pub(super) fn load_assets(mut commands: Commands, asset_server: Res<AssetServer>
         _asteroid_small: asset_server.load("debris/debris-1.png"),
         asteroid_medium: asset_server.load("debris/debris-2.png"),
         sonde: asset_server.load("enemies/sonde.png"),
+        background: asset_server.load("background/background_space.jpg"),
+        nebula: asset_server.load("background/background_nebula.jpg"),
+
         snd_fireball: asset_server.load("sounds/dragon_fireball_roar.ogg"),
         snd_explosion_heavy: asset_server.load("sounds/explosion_heavy.ogg"),
         snd_explosion_light: asset_server.load("sounds/explosion_light.ogg"),

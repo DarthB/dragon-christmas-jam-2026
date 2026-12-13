@@ -24,7 +24,7 @@ panic = "abort"          # smaller binary
 
 [dependencies]
 avian2d = "0.8"
-bevy = { version = "0.20", features = ["mp3"] }
+bevy = { version = "0.20", features = ["mp3", "jpeg"] }
 bevy-inspector-egui = "0.38"
 rand = "0.9"
 
